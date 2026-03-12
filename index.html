@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>City Racing Game</title>
+
+<style>
+
+body{
+margin:0;
+overflow:hidden;
+background:black;
+font-family:Arial;
+color:white;
+}
+
+#qr{
+position:absolute;
+top:10px;
+right:10px;
+background:white;
+padding:10px;
+border-radius:10px;
+}
+
+#message{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:60px;
+display:none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="qr">
+<img id="qrimg" width="150">
+</div>
+
+<div id="message"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+
+<script>
+
+// Scene
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x000000);
+
+// Camera
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+camera.position.set(0,6,10);
+
+// Renderer
+const renderer=new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Road
+const roadGeo=new THREE.PlaneGeometry(20,1000);
+const roadMat=new THREE.MeshBasicMaterial({color:0x333333});
+const road=new THREE.Mesh(roadGeo,roadMat);
+road.rotation.x=-Math.PI/2;
+scene.add(road);
+
+// Player Car
+const carGeo=new THREE.BoxGeometry(1,0.5,2);
+const carMat=new THREE.MeshBasicMaterial({color:0xff0000});
+const car=new THREE.Mesh(carGeo,carMat);
+car.position.y=0.5;
+scene.add(car);
+
+// Buildings
+for(let i=0;i<200;i++){
+
+let height=Math.random()*20+5;
+
+let geo=new THREE.BoxGeometry(4,height,4);
+let mat=new THREE.MeshBasicMaterial({color:0x4444ff});
+
+let building=new THREE.Mesh(geo,mat);
+
+building.position.x=(Math.random()>0.5?15:-15);
+building.position.z=-i*10;
+building.position.y=height/2;
+
+scene.add(building);
+
+}
+
+// Enemy Cars
+let enemies=[];
+
+for(let i=0;i<5;i++){
+
+let geo=new THREE.BoxGeometry(1,0.5,2);
+let mat=new THREE.MeshBasicMaterial({color:0xffff00});
+let enemy=new THREE.Mesh(geo,mat);
+
+enemy.position.z=-50-(i*50);
+enemy.position.x=(Math.random()*6)-3;
+enemy.position.y=0.5;
+
+scene.add(enemy);
+enemies.push(enemy);
+
+}
+
+// Police Car
+const policeGeo=new THREE.BoxGeometry(1,0.5,2);
+const policeMat=new THREE.MeshBasicMaterial({color:0x0000ff});
+const police=new THREE.Mesh(policeGeo,policeMat);
+
+police.position.z=-200;
+police.position.y=0.5;
+
+scene.add(police);
+
+
+// Controls
+let left=false;
+let right=false;
+let forward=false;
+let brake=false;
+
+let speed=0.3;
+
+
+// Game Loop
+function animate(){
+
+requestAnimationFrame(animate);
+
+if(left) car.position.x-=0.2;
+if(right) car.position.x+=0.2;
+if(forward) car.position.z-=speed;
+if(brake) car.position.z+=speed;
+
+
+// Enemy movement
+enemies.forEach(e=>{
+
+e.position.z+=0.5;
+
+if(e.position.z>car.position.z+10){
+e.position.z=car.position.z-200;
+e.position.x=(Math.random()*6)-3;
+}
+
+// collision
+if(car.position.distanceTo(e.position)<1.5){
+lose();
+}
+
+});
+
+// Police chasing
+police.position.z+=0.4;
+
+if(car.position.distanceTo(police)<1.5){
+lose();
+}
+
+
+// Win condition
+if(car.position.z<-800){
+win();
+}
+
+
+camera.position.z=car.position.z+10;
+camera.lookAt(car.position);
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+
+function win(){
+
+let m=document.getElementById("message");
+m.innerHTML="🏆 YOU WIN!";
+m.style.color="yellow";
+m.style.display="block";
+
+}
+
+function lose(){
+
+let m=document.getElementById("message");
+m.innerHTML="🚓 YOU LOSE!";
+m.style.color="red";
+m.style.display="block";
+
+}
+
+
+// PHONE CONTROLLER CONNECTION
+const peer=new Peer();
+
+peer.on('open',id=>{
+
+let url=window.location.href.replace("index.html","controller.html")+"?id="+id;
+
+document.getElementById("qrimg").src=
+"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data="+url;
+
+});
+
+peer.on('connection',conn=>{
+
+conn.on('data',data=>{
+
+left=data.left;
+right=data.right;
+forward=data.forward;
+brake=data.brake;
+
+});
+
+});
+
+</script>
+
+</body>
+</html>

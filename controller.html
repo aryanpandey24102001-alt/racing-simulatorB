@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Phone Controller</title>
+
+<style>
+
+body{
+background:black;
+color:white;
+text-align:center;
+font-family:Arial;
+}
+
+button{
+
+width:140px;
+height:140px;
+font-size:40px;
+margin:20px;
+border-radius:20px;
+border:none;
+background:white;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🎮 Controller</h1>
+
+<div>
+<button id="left">⬅</button>
+<button id="right">➡</button>
+</div>
+
+<div>
+<button id="forward">⬆</button>
+<button id="brake">⬇</button>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+
+<script>
+
+let params=new URLSearchParams(window.location.search);
+let id=params.get("id");
+
+const peer=new Peer();
+
+let conn;
+
+peer.on('open',()=>{
+
+conn=peer.connect(id);
+
+});
+
+let state={
+left:false,
+right:false,
+forward:false,
+brake:false
+};
+
+function send(){
+
+if(conn) conn.send(state);
+
+}
+
+function setup(id,key){
+
+let btn=document.getElementById(id);
+
+btn.ontouchstart=()=>{
+state[key]=true;
+send();
+};
+
+btn.ontouchend=()=>{
+state[key]=false;
+send();
+};
+
+}
+
+setup("left","left");
+setup("right","right");
+setup("forward","forward");
+setup("brake","brake");
+
+</script>
+
+</body>
+</html>
